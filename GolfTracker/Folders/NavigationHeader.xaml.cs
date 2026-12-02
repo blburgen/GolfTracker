@@ -1,4 +1,6 @@
 
+using GolfTracker.Services;
+
 namespace GolfTracker.Controls;
 
 public partial class NavigationHeader : ContentView
@@ -8,6 +10,9 @@ public partial class NavigationHeader : ContentView
     private static readonly Color HoverColor =
         Color.FromArgb("#86EFAC");
 
+    // Prevent multiple sign-out requests.
+    private bool _isSigningOut = false;
+
     public NavigationHeader()
     {
         InitializeComponent();
@@ -16,7 +21,7 @@ public partial class NavigationHeader : ContentView
         Unloaded += OnHeaderUnloaded;
     }
 
-    // Set up active navigation when the header appears
+    // Set up active navigation when the header appears.
     private void OnHeaderLoaded(object? sender, EventArgs e)
     {
         if (Shell.Current is not null)
@@ -28,7 +33,7 @@ public partial class NavigationHeader : ContentView
         UpdateActiveNavigation();
     }
 
-    // Clean up when the header is removed
+    // Clean up when the header is removed.
     private void OnHeaderUnloaded(object? sender, EventArgs e)
     {
         if (Shell.Current is not null)
@@ -37,7 +42,7 @@ public partial class NavigationHeader : ContentView
         }
     }
 
-    // Update whenever Shell finishes navigating
+    // Update whenever Shell finishes navigating.
     private void OnShellNavigated(
         object? sender,
         ShellNavigatedEventArgs e)
@@ -45,53 +50,64 @@ public partial class NavigationHeader : ContentView
         UpdateActiveNavigation();
     }
 
-    // Highlight the current page
-    
-private void UpdateActiveNavigation()
-{
-    if (Shell.Current?.CurrentState?.Location is null)
-        return;
+    // Update the authentication navigation link.
+    private void UpdateAuthenticationNavigation()
+    {
+        bool isGuest = Preferences.Default.Get("GuestMode", true);
 
-    string currentRoute = Shell.Current.CurrentState.Location
-        .ToString()
-        .Split('?', '#')[0]
-        .TrimEnd('/')
-        .Split('/')
-        .LastOrDefault() ?? "";
+        SignInDesktop.Text = isGuest ? "Sign In" : "Sign Out";
+        SignInMobile.Text = isGuest ? "Sign In" : "Sign Out";
+    }
 
-    // Desktop: green underline on the active page
-    WelcomeUnderline.IsVisible =
-        currentRoute == "WelcomePage";
+    // Highlight the current page.
+    private void UpdateActiveNavigation()
+    {
+        UpdateAuthenticationNavigation();
 
-    SignInUnderline.IsVisible =
-        currentRoute == "SignIn";
+        if (Shell.Current?.CurrentState?.Location is null)
+            return;
 
-    NewGameUnderline.IsVisible =
-        currentRoute == "NewGame";
+        bool isGuest = Preferences.Default.Get("GuestMode", true);
 
-    HistoryUnderline.IsVisible =
-        currentRoute == "History";
+        string currentRoute = Shell.Current.CurrentState.Location
+            .ToString()
+            .Split('?', '#')[0]
+            .TrimEnd('/')
+            .Split('/')
+            .LastOrDefault() ?? "";
 
-    // Mobile: green text on the active page
-    WelcomeMobile.TextColor =
-        currentRoute == "WelcomePage"
-            ? HoverColor : Colors.White;
+        // Desktop: underline the active page.
+        WelcomeUnderline.IsVisible =
+            currentRoute == "WelcomePage";
 
-    SignInMobile.TextColor =
-        currentRoute == "SignIn"
-            ? HoverColor : Colors.White;
+        SignInUnderline.IsVisible =
+            isGuest && currentRoute == "SignIn";
 
-    NewGameMobile.TextColor =
-        currentRoute == "NewGame"
-            ? HoverColor : Colors.White;
+        NewGameUnderline.IsVisible =
+            currentRoute == "NewGame";
 
-    HistoryMobile.TextColor =
-        currentRoute == "History"
-            ? HoverColor : Colors.White;
-}
+        HistoryUnderline.IsVisible =
+            currentRoute == "History";
 
+        // Mobile: green text on the active page.
+        WelcomeMobile.TextColor =
+            currentRoute == "WelcomePage"
+                ? HoverColor : Colors.White;
 
-    // Responsive desktop/mobile navigation
+        SignInMobile.TextColor =
+            isGuest && currentRoute == "SignIn"
+                ? HoverColor : Colors.White;
+
+        NewGameMobile.TextColor =
+            currentRoute == "NewGame"
+                ? HoverColor : Colors.White;
+
+        HistoryMobile.TextColor =
+            currentRoute == "History"
+                ? HoverColor : Colors.White;
+    }
+
+    // Responsive desktop/mobile navigation.
     private void Header_SizeChanged(object? sender, EventArgs e)
     {
         bool isDesktop = Width >= DesktopBreakpoint;
@@ -105,26 +121,90 @@ private void UpdateActiveNavigation()
         }
     }
 
-    // Toggle mobile menu
+    // Toggle mobile menu.
     private void OnMenuClicked(object? sender, EventArgs e)
     {
+        UpdateAuthenticationNavigation();
+
         MobileMenu.IsVisible = !MobileMenu.IsVisible;
     }
 
-    // Navigate when a link is tapped
+    // Navigate when a link is tapped.
     private async void OnNavigateTapped(
         object? sender,
         TappedEventArgs e)
     {
+        if (_isSigningOut)
+            return;
+
         if (e.Parameter is not string route)
             return;
 
         MobileMenu.IsVisible = false;
 
+        bool isGuest = Preferences.Default.Get("GuestMode", true);
+
+        // If authenticated, the Sign In link becomes Sign Out.
+        if (route == "SignIn" && !isGuest)
+        {
+            await SignOutAsync();
+            return;
+        }
+
         await Shell.Current.GoToAsync($"//{route}");
     }
 
-    // Welcome hover
+    // Confirm and sign out of GolfTracker.
+    private async Task SignOutAsync()
+    {
+        if (_isSigningOut)
+            return;
+
+        _isSigningOut = true;
+
+        try
+        {
+            bool confirmed = await Shell.Current.DisplayAlertAsync(
+                "Sign Out",
+                "Are you sure you want to sign out of GolfTracker?",
+                "Sign Out",
+                "Cancel");
+
+            if (!confirmed)
+                return;
+
+            // Prevent pending restoration from overriding sign-out.
+            if (Shell.Current is AppShell appShell)
+            {
+                appShell.CancelPendingSessionRestore();
+            }
+
+            // Remove cached Microsoft authentication tokens.
+            await MicrosoftAuthService.SignOutAsync();
+
+            // Ensure GolfTracker is in Guest Mode.
+            Preferences.Default.Set("GuestMode", true);
+
+            // Refresh the navigation links.
+            UpdateActiveNavigation();
+
+            // Return the user to the Sign In page.
+            await Shell.Current.GoToAsync("//SignIn");
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Sign Out Error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            _isSigningOut = false;
+        }
+    }
+
+    // Welcome hover.
     private void OnWelcomeHover(object? sender, PointerEventArgs e)
     {
         WelcomeDesktop.TextColor = HoverColor;
@@ -135,7 +215,7 @@ private void UpdateActiveNavigation()
         WelcomeDesktop.TextColor = Colors.White;
     }
 
-    // Sign In hover
+    // Sign In / Sign Out hover.
     private void OnSignInHover(object? sender, PointerEventArgs e)
     {
         SignInDesktop.TextColor = HoverColor;
@@ -146,7 +226,7 @@ private void UpdateActiveNavigation()
         SignInDesktop.TextColor = Colors.White;
     }
 
-    // New Game hover
+    // New Game hover.
     private void OnNewGameHover(object? sender, PointerEventArgs e)
     {
         NewGameDesktop.TextColor = HoverColor;
@@ -157,7 +237,7 @@ private void UpdateActiveNavigation()
         NewGameDesktop.TextColor = Colors.White;
     }
 
-    // History hover
+    // History hover.
     private void OnHistoryHover(object? sender, PointerEventArgs e)
     {
         HistoryDesktop.TextColor = HoverColor;
@@ -168,3 +248,4 @@ private void UpdateActiveNavigation()
         HistoryDesktop.TextColor = Colors.White;
     }
 }
+
