@@ -1,9 +1,7 @@
-
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Client.Extensions.Msal;
 
 namespace GolfTracker.Services;
-
 
 // Manages Microsoft Entra / Personal Microsoft Account authentication and 
 // cross-platform MSAL token caching
@@ -30,16 +28,19 @@ public class MicrosoftAuthService
         {
             var builder = PublicClientApplicationBuilder
                 .Create(ClientId)
-                .WithAuthority(AzureCloudInstance.AzurePublic, AadAuthorityAudience.AzureAdAndPersonalMicrosoftAccount);
+                .WithAuthority(
+                    AzureCloudInstance.AzurePublic,
+                    AadAuthorityAudience.AzureAdAndPersonalMicrosoftAccount);
 
 #if ANDROID || IOS
-        builder = builder.WithRedirectUri($"msal{ClientId}://auth");
+            builder = builder.WithRedirectUri($"msal{ClientId}://auth");
 #else
             builder = builder.WithRedirectUri("http://localhost");
 #endif
 
             _app = builder.Build();
         }
+
         return _app;
     }
 
@@ -64,8 +65,12 @@ public class MicrosoftAuthService
     private static async Task InitializeCacheAsync()
     {
 #if WINDOWS
-        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var cacheDirectory = Path.Combine(baseDir, "GolfTracker", "MicrosoftAuth");
+        var baseDir = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData);
+
+        var cacheDirectory = Path.Combine(
+            baseDir, "GolfTracker", "MicrosoftAuth");
+
         Directory.CreateDirectory(cacheDirectory);
 
         var storageProperties =
@@ -74,7 +79,9 @@ public class MicrosoftAuthService
                 cacheDirectory)
             .Build();
 
-        var cacheHelper = await MsalCacheHelper.CreateAsync(storageProperties);
+        var cacheHelper = await MsalCacheHelper.CreateAsync(
+            storageProperties);
+
         cacheHelper.RegisterCache(GetApp().UserTokenCache);
 #endif
     }
@@ -97,16 +104,16 @@ public class MicrosoftAuthService
         }
         catch (MsalUiRequiredException)
         {
-            // Silent token acquisition failed or no cached account exists; 
-            // prompt user to sign in interactively
+            // Silent token acquisition failed or no cached account exists;
+            // prompt user to sign in interactively.
             var interactiveRequest = app.AcquireTokenInteractive(Scopes);
 
-            // Attach the current Android Activity so the auth prompt renders over the app, 
-            // or use the system browser on Windows
 #if ANDROID
-        interactiveRequest = interactiveRequest.WithParentActivityOrWindow(Platform.CurrentActivity);
+            interactiveRequest = interactiveRequest
+                .WithParentActivityOrWindow(Platform.CurrentActivity);
 #elif WINDOWS
-            interactiveRequest = interactiveRequest.WithUseEmbeddedWebView(false);
+            interactiveRequest = interactiveRequest
+                .WithUseEmbeddedWebView(false);
 #endif
 
             return await interactiveRequest.ExecuteAsync();
@@ -114,14 +121,12 @@ public class MicrosoftAuthService
     }
 
     // Check whether an existing Microsoft session can be restored.
-    // Checks whether a cached Microsoft account exists and can 
-    // silently refresh its access token.
     public async Task<bool> IsSignedInAsync()
     {
-        // Load the saved cache before checking accounts.
         await _cacheInitialization.Value;
 
-        var app = GetApp(); var accounts = await app.GetAccountsAsync();
+        var app = GetApp();
+        var accounts = await app.GetAccountsAsync();
 
         if (!accounts.Any())
         {
@@ -141,4 +146,29 @@ public class MicrosoftAuthService
             return false;
         }
     }
+
+    // Sign out of GolfTracker by removing cached Microsoft accounts.
+    public static async Task SignOutAsync()
+    {
+        // Ensure the persistent token cache is initialized.
+        await _cacheInitialization.Value;
+
+        var app = GetApp();
+
+        // Retrieve all cached Microsoft accounts.
+        var accounts = await app.GetAccountsAsync();
+
+        // Remove each account and its cached authentication tokens.
+        foreach (var account in accounts)
+        {
+            await app.RemoveAsync(account);
+        }
+
+        // Clear any previously saved account selection.
+        Preferences.Default.Remove("MicrosoftAccountId");
+
+        // Return GolfTracker to Guest Mode.
+        Preferences.Default.Set("GuestMode", true);
+    }
 }
+
