@@ -546,8 +546,8 @@ public partial class History : ContentPage
             HistoryPopupHoles.Text =
                 $"{completedHoles} of {selectedRound.NumberOfHoles} holes completed";
 
-            // Display the Round Summary above the graph.
-            // The graph remains visible underneath.
+            // Show the Round Summary.
+            // If the Progress popup is open, it remains underneath.
             HistoryRoundOverlay.IsVisible = true;
         }
         catch (Exception ex)

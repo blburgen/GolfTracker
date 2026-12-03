@@ -278,7 +278,7 @@
 
                 <Grid
                     x:Name="MobileHistory"
-                    RowDefinitions="Auto,Auto,Auto,Auto,*"
+                    RowDefinitions="Auto,Auto,Auto"
                     RowSpacing="20"
                     Padding="20"
                     MaximumWidthRequest="650"
