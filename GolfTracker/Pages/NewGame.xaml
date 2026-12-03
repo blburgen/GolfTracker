@@ -18,7 +18,10 @@
         <ScrollView Grid.Row="1">
 
             <VerticalStackLayout Spacing="30">
-
+                
+                <!-- Two-column layout on desktop.
+                    On smaller screens, OnPageSizeChanged() adjusts the
+                    layout to display the form and image appropriately. -->
                 <Grid
                     x:Name="NewGameGrid"
                     ColumnDefinitions="*,*"
@@ -34,7 +37,8 @@
                         HorizontalOptions="Fill"
                         Spacing="15">
 
-                        <!-- Original form heading -->
+                        <!-- Step 1: Collect course information.
+                            This section is hidden while the user sets up par values. -->
                         <VerticalStackLayout
                             x:Name="NewGameFormHeader"
                             Spacing="5">
@@ -64,7 +68,6 @@
 
                             <VerticalStackLayout Spacing="20">
 
-                                
                             <!-- Course name -->
                             <VerticalStackLayout Spacing="5">
 
@@ -73,7 +76,8 @@
                                     TextColor="{StaticResource PrimaryGreen}"
                                     FontAttributes="Bold" />
 
-                                <!-- Previously played courses dropdown -->
+                                <!-- Displays previously played courses from saved rounds.
+                                    Users can also select Add New Course to enter a new name. -->
                                 <Border
                                     BackgroundColor="{StaticResource BackgroundWhite}"
                                     Stroke="#DFE8DE"
@@ -91,6 +95,7 @@
                                 </Border>
 
                                 <!-- New course name entry -->
+                                <!-- Only visible when Add New Course is selected. -->
                                 <Border
                                     x:Name="NewCourseBorder"
                                     IsVisible="False"
@@ -110,7 +115,6 @@
                                 </Border>
 
                             </VerticalStackLayout>
-
 
                                 <!-- Round date -->
                                 <VerticalStackLayout Spacing="5">
@@ -243,7 +247,8 @@
 
                         </Border>
 
-                        <!-- PAR SETUP SECTION -->
+                        <!-- Step 2: Configure par for each hole.
+                            This section replaces the original form during par setup. -->
                         <VerticalStackLayout
                             x:Name="ParSetupSection"
                             IsVisible="False"
@@ -401,8 +406,7 @@
                                         CornerRadius="10"
                                         Padding="20,12"
                                         Clicked="OnFinishParSetupClicked" />
-
-                                    <!-- Return to original form -->
+                                        
                                     <Button
                                         Text="Back to Round Setup"
                                         BackgroundColor="Transparent"

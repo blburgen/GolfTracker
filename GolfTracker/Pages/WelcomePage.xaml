@@ -20,7 +20,9 @@
 
             <VerticalStackLayout Spacing="30">
 
-                <!-- Welcome section -->
+                <!-- Main welcome section.
+                    Displays text and image side by side on desktop.
+                    OnPageSizeChanged() adjusts the layout for smaller screens. -->
                 <Grid
                     x:Name="WelcomeGrid"
                     ColumnDefinitions="*,*"
@@ -103,8 +105,9 @@
 
                 </Grid>
 
-                <!-- Second section: Full width -->
-                
+                <!-- Features section: Record, Improve, and History.
+                    The three columns display the app's main features.
+                    The top and bottom dividers span the entire section. -->                
                 <Grid
                     x:Name="FeaturesGrid"
                     RowDefinitions="Auto,*,Auto"
