@@ -23,9 +23,7 @@ Michael Akpan - “Great things are done by a series of small things brought tog
    cd GolfTracker
    ```
 2. Create a `.env` file in the `GolfTracker` folder and add the required keys:
-   ```env
-   API_KEY=your_api_key_here
-   ```
+
 3. Restore dependencies and run the app:
    ```bash
    dotnet restore
