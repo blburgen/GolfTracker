@@ -12,6 +12,35 @@ Garrett Peterson - "We have come from God, and inevitably the myths woven by us 
 Michael Akpan - “Great things are done by a series of small things brought together.” — Vincent van Gogh
 
 
+## Prerequisites
+* [.NET 10.0 SDK](https://microsoft.com)
+* .NET MAUI workload (`dotnet workload install maui`)
+* Platform-specific tools (Android SDK, Xcode, or Windows App SDK)
+
+## Getting Started
+1. Clone the repository and navigate into the project folder:
+   ```bash
+   cd GolfTracker
+   ```
+2. Create a `.env` file in the `GolfTracker` folder and add the required keys:
+   ```env
+   API_KEY=your_api_key_here
+   ```
+3. Restore dependencies and run the app:
+   ```bash
+   dotnet restore
+   dotnet run
+   ```
+4. Select your target platform (`windows` or `android`) when prompted.
+
+## Rebuilding from Scratch
+Run a clean build if you pull new dependency updates, modify your `.env` file, or encounter cached build errors:
+```bash
+dotnet clean
+dotnet restore
+dotnet run
+```
+
 # To Test Locally in terminal
 1. go into GolfTracker folder
 2. make sure you have the .env file in the folder
